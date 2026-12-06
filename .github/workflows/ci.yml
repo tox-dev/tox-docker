@@ -60,3 +60,16 @@ jobs:
           fi
           cat healthcheck-failing.log
           grep "'toxdocker/healthcheck' (from 'healthcheck-failing') failed health check: service unavailable" healthcheck-failing.log
+
+      - name: Check clean up after a container fails to start
+        run: |
+          # this tox env is expected to fail, and leave no containers behind
+          python tox_docker/tests/capture_containers_and_volumes.py .
+          if tox -e startup-failing > startup-failing.log 2>&1; then
+            cat startup-failing.log
+            echo "expected tox -e startup-failing to fail"
+            exit 1
+          fi
+          cat startup-failing.log
+          grep "Volume source '.*/does-not-exist' does not exist" startup-failing.log
+          python tox_docker/tests/assert_containers_and_volumes_unchanged.py .
