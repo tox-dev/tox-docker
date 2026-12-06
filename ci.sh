@@ -21,3 +21,8 @@ tox -e mypy
 
 echo "testing health check failure handling, an ERROR is expected:"
 tox -e healthcheck-failing 2>&1 | grep "'toxdocker/healthcheck' (from 'healthcheck-failing') failed health check"
+
+echo "testing clean up after a container fails to start, an ERROR is expected:"
+python tox_docker/tests/capture_containers_and_volumes.py .
+tox -e startup-failing 2>&1 | grep "Volume source '.*/does-not-exist' does not exist"
+python tox_docker/tests/assert_containers_and_volumes_unchanged.py .
