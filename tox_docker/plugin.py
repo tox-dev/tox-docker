@@ -297,22 +297,27 @@ def tox_before_run_commands(tox_env: ToxEnv) -> None:
 
     config_and_container = []
     running_containers: RunningContainers = {}
-    for container_config in container_configs:
-        container = docker_run(container_config, running_containers)
-        config_and_container.append((container_config, container))
-        running_containers[container_config.runas_name] = container
+    try:
+        for container_config in container_configs:
+            container = docker_run(container_config, running_containers)
+            config_and_container.append((container_config, container))
+            running_containers[container_config.runas_name] = container
 
-    for container_config, container in config_and_container:
-        try:
-            docker_health_check(container_config, container)
-        except HealthCheckFailed:
-            tox_env.interrupt()
-            clean_up_containers(tox_env)
-            raise Fail(
-                f"{container_config.image!r} (from {container_config.name!r}) failed health check"
-            )
+        for container_config, container in config_and_container:
+            try:
+                docker_health_check(container_config, container)
+            except HealthCheckFailed:
+                tox_env.interrupt()
+                raise Fail(
+                    f"{container_config.image!r} (from {container_config.name!r}) failed health check"
+                )
 
-        tox_env.conf["set_env"].update(get_env_vars(container_config, container))
+            tox_env.conf["set_env"].update(get_env_vars(container_config, container))
+    except BaseException:
+        # tox does not call tox_after_run_commands when this hook raises, so
+        # remove the containers started so far before letting the error out
+        clean_up_containers(tox_env)
+        raise
 
 
 @impl
