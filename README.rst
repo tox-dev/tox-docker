@@ -9,8 +9,8 @@ Links: `Source Code <https://github.com/tox-dev/tox-docker>`__ |
 `Documentation <https://tox-docker.readthedocs.io/en/latest/>`__ |
 `Project Scope <https://tox-docker.readthedocs.io/en/latest/scope.html>`__
 
-.. image:: https://dev.azure.com/dcrosta/tox-docker/_apis/build/status/tox-dev.tox-docker?branchName=master
-   :target: https://dev.azure.com/dcrosta/tox-docker/_build?definitionId=1&_a=summary
+.. image:: https://github.com/tox-dev/tox-docker/actions/workflows/ci.yml/badge.svg?branch=master
+   :target: https://github.com/tox-dev/tox-docker/actions/workflows/ci.yml
    :alt: Build Status
 
 Usage and Installation
@@ -212,7 +212,7 @@ variable should be the hostname or ip address used to connect to the container.
 Version Compatibility
 ---------------------
 
-Tox-docker requires tox to be run in Python 3.8 or newer, and requires tox
+Tox-docker requires tox to be run in Python 3.11 or newer, and requires tox
 version 4 or newer. Older versions of tox-docker may work with older
 versions of Python or tox, but these configurations are no longer supported.
 
@@ -233,10 +233,12 @@ New in 5.0:
 Change Log
 ==========
 
-* 5.0.1 (unreleased)
+* 6.0.0 (unreleased)
+    * Removed support for Python 3.10 and earlier
     * Corrected link & typos in README (thanks @kurtmckee)
     * Removed redundant seed-isort-config precommit hook (thanks @kurtmckee)
     * Fixed CI on Python 3.12
+    * Moved CI from Azure Pipelines to GitHub Actions
     * Added a Project Scope page to the documentation
 * 5.0.0
     * Remove support for tox 3
