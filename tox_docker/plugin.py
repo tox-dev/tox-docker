@@ -125,14 +125,15 @@ def docker_pull(container_config: ContainerConfig) -> None:
     assert container_config.image
 
     docker = docker_module.from_env(version="auto")
+    image = container_config.image
+    image_ref = f"{image.name}@{image.digest}" if image.digest else str(image)
 
     try:
-        docker.images.get(str(container_config.image))
+        container_config.runnable_image = docker.images.get(image_ref)
     except ImageNotFound:
-        log(f"pull {container_config.image!r} (from {container_config.name!r})")
-        docker.images.pull(container_config.image.name, tag=container_config.image.tag)
-
-    container_config.runnable_image = docker.images.get(str(container_config.image))
+        log(f"pull {image!r} (from {container_config.name!r})")
+        docker.images.pull(image.name, tag=image.digest or image.tag)
+        container_config.runnable_image = docker.images.get(image_ref)
 
 
 def docker_build(container_config: ContainerConfig) -> None:
