@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}, docker-py ${{ matrix.docker }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        docker: ["7.x", "6.x"]
+        include:
+          # docker 4 and 5 use distutils, removed in Python 3.12
+          - {python: "3.11", docker: "5.x"}
+          - {python: "3.11", docker: "4.x"}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # vcversioner reads the version from git tags
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install dependencies
+        run: |
+          pip install --constraint docker-${{ matrix.docker }} -r dev-requirements.txt
+          pip install --constraint docker-${{ matrix.docker }} .
+          pip show tox tox-docker docker
+
+      - name: Run integration tests
+        run: |
+          # our tox.ini sets up volumes within .tox, so make sure it exists
+          # before trying to run tox
+          mkdir -p .tox
+          python tox_docker/tests/capture_containers_and_volumes.py .
+          tox -e integration
+          python tox_docker/tests/assert_containers_and_volumes_unchanged.py .
+
+      - name: Type check
+        run: tox -e mypy
+
+      - name: Check health check failure handling
+        run: |
+          # this tox env is expected to fail, and report why
+          if tox -e healthcheck-failing > healthcheck-failing.log 2>&1; then
+            cat healthcheck-failing.log
+            echo "expected tox -e healthcheck-failing to fail"
+            exit 1
+          fi
+          cat healthcheck-failing.log
+          grep "'toxdocker/healthcheck' (from 'healthcheck-failing') failed health check" healthcheck-failing.log
