@@ -19,10 +19,11 @@ IMAGE_NAME = re.compile(
     r"^"
     r"("
     r"(?:(?=[^:\/]{1,253})(?!-)[a-zA-Z0-9-]{1,63}(?<!-)(?:\.(?!-)[a-zA-Z0-9-]{1,63}(?<!-))*(?::[0-9]{1,5})?/)?"
-    r"(?![._-])(?:[a-z0-9._-]*)(?<![._-])(?:/(?![._-])[a-z0-9._-]*(?<![._-]))*"
+    r"(?![._-])(?:[a-z0-9._-]+)(?<![._-])(?:/(?![._-])[a-z0-9._-]+(?<![._-]))*"
     r")"
     r"(?::((?![.-])[a-zA-Z0-9_.-]{1,128}))?"
-    r"$"
+    r"(?:@(sha256:[a-f0-9]{64}))?"
+    r"\Z"
 )
 
 ENV_VAR = re.compile("[A-Z0-9_]+")
@@ -46,12 +47,17 @@ class Image:
         match = IMAGE_NAME.match(config_line)
         if not match:
             raise ValueError(f"{config_line!r} is not a valid image name")
-        self.name, self.tag = match.groups()
+        self.name: str = match.group(1)
+        self.tag: Optional[str] = match.group(2)
+        self.digest: Optional[str] = match.group(3)
 
     def __str__(self) -> str:
+        result = self.name
         if self.tag:
-            return f"{self.name}:{self.tag}"
-        return self.name
+            result = f"{result}:{self.tag}"
+        if self.digest:
+            result = f"{result}@{self.digest}"
+        return result
 
     def __repr__(self) -> str:
         return repr(str(self))
