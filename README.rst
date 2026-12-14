@@ -238,6 +238,7 @@ Change Log
     * Removed redundant seed-isort-config precommit hook (thanks @kurtmckee)
     * Fixed CI on Python 3.12
     * Added a Project Scope page to the documentation
+    * Fixed ``KeyError: 'Gateway'`` on Docker 29 and newer (thanks @altaurog)
 * 5.0.0
     * Remove support for tox 3
     * Removed support for Python 3.7 and earlier
