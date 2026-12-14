@@ -29,6 +29,7 @@ processes bind the same port).
 Environment Variables
 ---------------------
 
-If you are running in a Docker-In-Docker environment, you can override the address
-used for port checking using the environment variable ``TOX_DOCKER_GATEWAY``. This
-variable should be the hostname or ip address used to connect to the container.
+If you are running in a Docker-in-Docker environment, you can override the
+address used for port checking using the environment variable
+``TOX_DOCKER_GATEWAY``. This variable should be the hostname or IP address
+used to connect to the container.

@@ -45,7 +45,7 @@ The ``[docker:container-name]`` section may contain the following directives:
     is raised if ``dockerfile_target`` is set without ``dockerfile`` set.
 
 ``environment``
-    A multi-line list of ``KEY=value`` settings which is used to set
+    A multi-line list of ``KEY=value`` settings which are used to set
     environment variables for the container. The variables are only available
     to the container, not to other containers or the test environment.
 
@@ -53,10 +53,10 @@ The ``[docker:container-name]`` section may contain the following directives:
     A multi-line list of port mapping specifications, as
     ``ENV_VAR=CONTAINER_PORT/PROTO``. Within the testenv, the environment
     variable ``ENV_VAR`` will contain the port number to connect to the
-    docker container's ``EXPOSE`` d port. If ``expose`` is specified, only
+    docker container's ``EXPOSE``\ d port. If ``expose`` is specified, only
     the listed ports will have environment variables created for them.
 
-    If ``expose`` is not specified, all the container's ``EXPOSE`` d ports
+    If ``expose`` is not specified, all the container's ``EXPOSE``\ d ports
     are made available (equivalent to ``docker run -P ...``) using default
     environment variable names of the form
     ``<container-name>_<port-number>_<protocol>_PORT`` (eg ``NGINX_80_TCP_PORT``
@@ -75,7 +75,7 @@ The ``[docker:container-name]`` section may contain the following directives:
     A multi-line list of `container links
     <https://docs.docker.com/network/links/>`__, as ``other-container-name``
     or ``other-container-name:alias``. If no alias is given, the
-    ``other-container-name`` is used. Within the container, the ``EXPOSE`` d
+    ``other-container-name`` is used. Within the container, the ``EXPOSE``\ d
     ports of the other container will be available via the alias as hostname.
 
     When using links, you must specify containers in the correct start order

@@ -27,7 +27,7 @@ environment variables::
      |  3. stop and remove the containers
      +------------------------------------------> [docker:db]
 
-The tests still run directly through tox runs them (ie in a virtualenv).
+The tests still run the way tox normally runs them (ie in a virtualenv).
 Tox-docker does not run your tests inside a container; other tools exist
 for that purpose.
 
@@ -35,7 +35,7 @@ What tox-docker Is Not
 ----------------------
 
 Complex orchestration workflows of many services, dependencies, networks,
-volumes, etc, are not the target use-case for tox-docker. Tox-docker is not
+volumes, etc, are not the target use case for tox-docker. Tox-docker is not
 a replacement for `Docker Compose <https://docs.docker.com/compose/>`__ or
 other more sophisticated tools. Tox-docker handles only a few things: run a
 container, wait for it to become healthy, tell the tests how to reach it,

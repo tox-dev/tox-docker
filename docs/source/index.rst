@@ -13,8 +13,8 @@ into the same Python environment as you install tox into, whether that's a
 virtualenv, etc.
 
 You do not need to do anything special when running tox to invoke
-tox-docker, however you do need to configure your project to configure
-docker containers (see :doc:`configuration`).
+tox-docker; however, you do need to configure docker containers for your
+project (see :doc:`configuration`).
 
 Version Compatibility
 ---------------------
