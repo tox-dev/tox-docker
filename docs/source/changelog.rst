@@ -5,6 +5,8 @@
 * 6.0.0 (unreleased)
     * Removed support for Python 3.10 and earlier
     * Moved CI from Azure Pipelines to GitHub Actions
+    * Added support for digest-pinned images, eg ``postgres@sha256:...``
+      (thanks @cosmoh8sgrass)
 * 5.0.1
     * Corrected link & typos in README (thanks @kurtmckee)
     * Removed redundant seed-isort-config precommit hook (thanks @kurtmckee)
