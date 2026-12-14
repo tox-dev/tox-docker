@@ -22,10 +22,54 @@ class NotARealContainer(object):
     attrs = {"NetworkSettings": {"Gateway": "1.2.3.4"}}
 
 
+class NotARealContainerFromDocker28(object):
+    # before Docker 29, the default network's gateway appears both at the top
+    # level and under Networks
+    attrs = {
+        "NetworkSettings": {
+            "Gateway": "172.17.0.1",
+            "Networks": {"bridge": {"Gateway": "172.17.0.1"}},
+        }
+    }
+
+
+class NotARealContainerFromDocker29(object):
+    # Docker 29 removed the top-level Gateway
+    attrs = {"NetworkSettings": {"Networks": {"bridge": {"Gateway": "172.17.0.1"}}}}
+
+
+class NotARealContainerWithoutGateway(object):
+    # eg a container using the host network has no gateway at all
+    attrs = {
+        "NetworkSettings": {
+            "Gateway": "",
+            "Networks": {"host": {"Gateway": ""}},
+        }
+    }
+
+
 def test_gateway_ip_is_read_from_container_attrs_on_linux() -> None:
     container = NotARealContainer()
     with sys_platform_as("linux2"):
         assert get_gateway_ip(container) == "1.2.3.4"
+
+
+def test_gateway_ip_is_read_from_docker_28_attrs_on_linux() -> None:
+    container = NotARealContainerFromDocker28()
+    with sys_platform_as("linux2"):
+        assert get_gateway_ip(container) == "172.17.0.1"
+
+
+def test_gateway_ip_is_read_from_docker_29_attrs_on_linux() -> None:
+    container = NotARealContainerFromDocker29()
+    with sys_platform_as("linux2"):
+        assert get_gateway_ip(container) == "172.17.0.1"
+
+
+def test_gateway_ip_is_zero_zero_zero_zero_without_a_gateway_on_linux() -> None:
+    container = NotARealContainerWithoutGateway()
+    with sys_platform_as("linux2"):
+        assert get_gateway_ip(container) == "0.0.0.0"
 
 
 def test_gateway_ip_is_zero_zero_zero_zero_on_macos() -> None:
