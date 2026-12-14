@@ -235,10 +235,11 @@ Change Log
 
 * 6.0.0 (unreleased)
     * Removed support for Python 3.10 and earlier
+    * Moved CI from Azure Pipelines to GitHub Actions
+* 5.0.1
     * Corrected link & typos in README (thanks @kurtmckee)
     * Removed redundant seed-isort-config precommit hook (thanks @kurtmckee)
     * Fixed CI on Python 3.12
-    * Moved CI from Azure Pipelines to GitHub Actions
     * Added a Project Scope page to the documentation
     * Fixed ``KeyError: 'Gateway'`` on Docker 29 and newer (thanks @altaurog)
 * 5.0.0
