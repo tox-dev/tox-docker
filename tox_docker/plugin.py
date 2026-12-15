@@ -43,15 +43,23 @@ class HealthCheckFailed(Exception):
 def get_gateway_ip(container: Container) -> str:
     gateway = os.getenv("TOX_DOCKER_GATEWAY")
     if gateway:
-        ip = socket.gethostbyname(gateway)
-    elif sys.platform == "darwin":
+        return socket.gethostbyname(gateway)
+    if sys.platform == "darwin":
         # https://docs.docker.com/docker-for-mac/networking/#use-cases-and-workarounds:
         # there is no bridge network available in Docker for Mac, and exposed ports are
         # made available on localhost (but 0.0.0.0 works just as well)
-        ip = "0.0.0.0"
-    else:
-        ip = container.attrs["NetworkSettings"]["Gateway"] or "0.0.0.0"
-    return ip
+        return "0.0.0.0"
+    network_settings = container.attrs["NetworkSettings"]
+    for network in network_settings.get("Networks", {}).values():
+        # preferred interface as of v1.21 API (docker 1.9.0, 2015-11-03)
+        # note behavior may not be correct if there are multiple networks.
+        # a more robust approach may be to prefer specific networks, i.e. "bridge"
+        if ip := network.get("Gateway"):
+            return ip
+    if ip := network_settings.get("Gateway"):
+        # deprecated interface, removed in v1.52 API (docker 29.0.0, 2025-11-10)
+        return ip
+    return "0.0.0.0"
 
 
 def escape_env_var(varname: str) -> str:
@@ -125,14 +133,15 @@ def docker_pull(container_config: ContainerConfig) -> None:
     assert container_config.image
 
     docker = docker_module.from_env(version="auto")
+    image = container_config.image
+    image_ref = f"{image.name}@{image.digest}" if image.digest else str(image)
 
     try:
-        docker.images.get(str(container_config.image))
+        container_config.runnable_image = docker.images.get(image_ref)
     except ImageNotFound:
-        log(f"pull {container_config.image!r} (from {container_config.name!r})")
-        docker.images.pull(container_config.image.name, tag=container_config.image.tag)
-
-    container_config.runnable_image = docker.images.get(str(container_config.image))
+        log(f"pull {image!r} (from {container_config.name!r})")
+        docker.images.pull(image.name, tag=image.digest or image.tag)
+        container_config.runnable_image = docker.images.get(image_ref)
 
 
 def docker_build(container_config: ContainerConfig) -> None:

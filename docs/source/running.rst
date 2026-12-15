@@ -1,0 +1,35 @@
+===============
+ Running Tests
+===============
+
+Command-Line Arguments
+----------------------
+
+All Docker container configuration is specified in ``tox.ini``, but some
+aspects of tox-docker's behavior can be changed at run-time:
+
+``--docker-dont-stop=CONTAINER``
+    After the test run, don't stop & remove the named ``CONTAINER`` --
+    leaving the container running allows manual inspection of it, eg via
+    ``docker exec ...``. May be specified multiple times to leave several
+    containers running.
+
+Container Naming & Parallel Runs
+--------------------------------
+
+Since version 4, tox-docker adds a suffix to the name of running containers,
+so that parallel invocations of tox may succeed (eg on a busy CI server).
+The details of the name suffix are not specified, and may change in a future
+version -- you should not rely on the details of the generated name.
+
+Even with unique container names, parallel runs may still fail, if you map a
+static exposed port number for a container (as the tox host will not let two
+processes bind the same port).
+
+Environment Variables
+---------------------
+
+If you are running in a Docker-in-Docker environment, you can override the
+address used for port checking using the environment variable
+``TOX_DOCKER_GATEWAY``. This variable should be the hostname or IP address
+used to connect to the container.

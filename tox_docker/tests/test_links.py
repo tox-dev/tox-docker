@@ -7,8 +7,10 @@ from tox_docker.tests.util import find_container
 def test_linked_containers_can_communicate() -> None:
     outer_container = find_container("networking-two")
     # the outer container should have a link named "linked_host"
-    # to the inner container, listening on port 1234
-    exitcode, _ = outer_container.exec_run("nc linked_host 1234")
+    # to the inner container, listening on port 1234. -z connects and then
+    # exits, rather than waiting for the inner container to hang up; -w 3
+    # fails the test instead of hanging if the link doesn't work
+    exitcode, _ = outer_container.exec_run("nc -z -w 3 linked_host 1234")
     assert exitcode == 0
 
 
