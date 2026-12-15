@@ -102,7 +102,9 @@ The ``[docker:container-name]`` section may contain the following directives:
 
     If any healthcheck parameters are defined, tox-docker will delay the
     test run until the container reports healthy, and will fail the test
-    run if it never does so (within the parameters specified).
+    run if it never does so (within the parameters specified). When the
+    health check fails, the error includes the most recent output from the
+    failing check, if it printed any.
 
 Example
 -------

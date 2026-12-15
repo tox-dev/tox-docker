@@ -7,6 +7,8 @@
     * Moved CI from Azure Pipelines to GitHub Actions
     * Added support for digest-pinned images, eg ``postgres@sha256:...``
       (thanks @cosmoh8sgrass)
+    * Added the failing check's output to the error when a health check fails
+      (thanks @businessdeveloper69)
 * 5.0.1
     * Corrected link & typos in README (thanks @kurtmckee)
     * Removed redundant seed-isort-config precommit hook (thanks @kurtmckee)

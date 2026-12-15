@@ -59,4 +59,4 @@ jobs:
             exit 1
           fi
           cat healthcheck-failing.log
-          grep "'toxdocker/healthcheck' (from 'healthcheck-failing') failed health check" healthcheck-failing.log
+          grep "'toxdocker/healthcheck' (from 'healthcheck-failing') failed health check: service unavailable" healthcheck-failing.log
