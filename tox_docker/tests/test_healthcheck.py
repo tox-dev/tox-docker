@@ -40,6 +40,21 @@ def test_the_image_is_healthy(instance: str) -> None:
             },
             "",
         ),
+        (
+            {"Log": [{"ExitCode": 1, "Output": "connection refused"}]},
+            ": connection refused",
+        ),
+        (
+            {
+                "Log": [
+                    {
+                        "ExitCode": -1,
+                        "Output": "Health check exceeded timeout (1s)",
+                    }
+                ]
+            },
+            ": Health check exceeded timeout (1s)",
+        ),
         ({}, ""),
     ],
 )
