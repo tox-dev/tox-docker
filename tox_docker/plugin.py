@@ -330,8 +330,12 @@ def tox_before_run_commands(tox_env: ToxEnv) -> None:
             tox_env.conf["set_env"].update(get_env_vars(container_config, container))
     except BaseException:
         # tox does not call tox_after_run_commands when this hook raises, so
-        # remove the containers started so far before letting the error out
-        clean_up_containers(tox_env)
+        # remove the containers started so far before letting the error out;
+        # if that fails too, log it and raise the original error
+        try:
+            clean_up_containers(tox_env)
+        except Exception as cleanup_error:
+            log(f"failed to clean up containers: {cleanup_error}")
         raise
 
 
