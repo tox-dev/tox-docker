@@ -14,6 +14,10 @@ aspects of tox-docker's behavior can be changed at run-time:
     ``docker exec ...``. May be specified multiple times to leave several
     containers running.
 
+    If a container fails to start or fails its health check, tox-docker
+    removes the containers it already started before reporting the error,
+    unless ``--docker-dont-stop`` is set.
+
 Container Naming & Parallel Runs
 --------------------------------
 

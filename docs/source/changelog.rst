@@ -9,6 +9,8 @@
       (thanks @cosmoh8sgrass)
     * Added the failing check's output to the error when a health check fails
       (thanks @businessdeveloper69)
+    * Removed already-started containers when a later container fails to
+      start (thanks @vinilpolepalli)
 * 5.0.1
     * Corrected link & typos in README (thanks @kurtmckee)
     * Removed redundant seed-isort-config precommit hook (thanks @kurtmckee)
