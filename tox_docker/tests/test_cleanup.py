@@ -17,9 +17,9 @@ def test_cleanup_error_does_not_hide_startup_error(
     tox_env = Mock()
     tox_env.conf.load.return_value = [Mock()]
 
-    with patch(
-        "tox_docker.plugin.parse_container_config", return_value=config
-    ), patch("tox_docker.plugin.docker_build_or_pull"), patch(
+    with patch("tox_docker.plugin.parse_container_config", return_value=config), patch(
+        "tox_docker.plugin.docker_build_or_pull"
+    ), patch(
         "tox_docker.plugin.docker_run", side_effect=ValueError("startup failed")
     ), patch(
         "tox_docker.plugin.docker_get", return_value=container
