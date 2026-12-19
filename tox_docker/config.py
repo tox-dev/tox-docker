@@ -87,7 +87,7 @@ class ExposedPort:
 
         self.env_var = env_var
         self.container_port = container_port
-        self.protocol = protocol
+        self.protocol = protocol.lower()
 
     @property
     def container_port_proto(self) -> str:
