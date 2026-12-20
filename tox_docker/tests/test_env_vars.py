@@ -41,5 +41,6 @@ def test_get_port_env_var_protocol_is_case_insensitive() -> None:
         ],
     )
 
-    assert "1234/tcp" == config.expose[0].container_port_proto
+    exposed = next(iter(config.expose))
+    assert "1234/tcp" == exposed.container_port_proto
     assert "CUSTOM_ENV_VAR" == get_port_env_var(config, "1234/tcp")
