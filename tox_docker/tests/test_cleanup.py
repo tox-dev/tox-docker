@@ -1,4 +1,4 @@
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 import logging
 
 from docker.errors import APIError
@@ -14,8 +14,11 @@ def test_cleanup_error_does_not_hide_startup_error(
     config.name = "db"
     container = Mock(short_id="abc123")
     container.remove.side_effect = APIError("remove failed")
-    tox_env = Mock()
-    tox_env.conf.load.return_value = [Mock()]
+    docker_conf = MagicMock()
+    docker_conf.name = "db"
+    docker_conf.__getitem__.side_effect = lambda key: [] if key == "expose" else Mock()
+    tox_env = MagicMock()
+    tox_env.conf.load.return_value = [docker_conf]
 
     with patch("tox_docker.plugin.parse_container_config", return_value=config), patch(
         "tox_docker.plugin.docker_build_or_pull"
