@@ -25,3 +25,22 @@ def test_get_port_env_var() -> None:
 
     # fall back to the default name if the port isn't specifically mapped
     assert "FOOBAR_5678_TCP_PORT" == get_port_env_var(config, "5678/tcp")
+
+
+def test_get_port_env_var_protocol_is_case_insensitive() -> None:
+    # the protocol is validated case-insensitively, so "1234/TCP" has to end up
+    # as the same port spec docker reports, "1234/tcp"
+    config = ContainerConfig(
+        name="foobar",
+        image=Image("foobar"),
+        dockerfile=None,
+        dockerfile_target="",
+        stop=True,
+        expose=[
+            ExposedPort("CUSTOM_ENV_VAR=1234/TCP"),
+        ],
+    )
+
+    exposed = next(iter(config.expose))
+    assert "1234/tcp" == exposed.container_port_proto
+    assert "CUSTOM_ENV_VAR" == get_port_env_var(config, "1234/tcp")
