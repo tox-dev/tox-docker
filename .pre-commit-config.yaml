@@ -16,7 +16,7 @@ repos:
         args: [--in-place, --remove-all-unused-imports, --remove-unused-variable, --exclude, 'tox_docker/__init__.py']
 
   - repo: https://github.com/PyCQA/isort
-    rev: 10.0.0b3
+    rev: 10.0.0b4
     hooks:
       - id: isort
 
