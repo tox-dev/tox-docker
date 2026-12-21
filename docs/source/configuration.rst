@@ -51,10 +51,11 @@ The ``[docker:container-name]`` section may contain the following directives:
 
 ``expose``
     A multi-line list of port mapping specifications, as
-    ``ENV_VAR=CONTAINER_PORT/PROTO``. Within the testenv, the environment
-    variable ``ENV_VAR`` will contain the port number to connect to the
-    docker container's ``EXPOSE``\ d port. If ``expose`` is specified, only
-    the listed ports will have environment variables created for them.
+    ``ENV_VAR=CONTAINER_PORT/PROTO``, where ``PROTO`` is ``tcp`` or ``udp``.
+    Within the testenv, the environment variable ``ENV_VAR`` will contain the
+    port number to connect to the docker container's ``EXPOSE``\ d port. If
+    ``expose`` is specified, only the listed ports will have environment
+    variables created for them.
 
     If ``expose`` is not specified, all the container's ``EXPOSE``\ d ports
     are made available (equivalent to ``docker run -P ...``) using default
