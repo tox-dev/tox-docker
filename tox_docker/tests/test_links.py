@@ -1,3 +1,5 @@
+from threading import Thread
+from typing import List
 from unittest.mock import Mock, patch
 
 import pytest
@@ -26,16 +28,30 @@ def test_link_parsing() -> None:
 
 
 def test_docker_run_resolves_link_and_labels_container() -> None:
-    target = Mock(id="target-id")
-    config = ContainerConfig(
-        name="client",
-        image=Image("redis:7-alpine"),
-        dockerfile=None,
-        dockerfile_target="",
-        stop=True,
-        links=[Link("redis:redis")],
-    )
+    # tox may parse config on a different thread than the one that runs the
+    # env, so build the config on another thread to check that links are
+    # resolved against the thread that starts the containers
+    configs: List[ContainerConfig] = []
+
+    def build_config() -> None:
+        configs.append(
+            ContainerConfig(
+                name="client",
+                image=Image("redis:7-alpine"),
+                dockerfile=None,
+                dockerfile_target="",
+                stop=True,
+                links=[Link("redis:redis")],
+            )
+        )
+
+    thread = Thread(target=build_config)
+    thread.start()
+    thread.join()
+    (config,) = configs
+
     config.runnable_image = Mock(id="image-id", short_id="image")
+    target = Mock(id="target-id")
     client = Mock()
 
     with patch("tox_docker.plugin.docker_module.from_env", return_value=client):
