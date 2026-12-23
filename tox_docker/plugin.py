@@ -195,7 +195,7 @@ def docker_run(
         target = runas_name(link.target)
         if target not in running_containers:
             raise ValueError(
-                f"Container {target!r} not running; it must come before {container_config.name!r} in the docker= list"
+                f"Container {link.target!r} not running; it must come before {container_config.name!r} in the docker= list"
             )
         other_container = running_containers[target]
         links[other_container.id] = link.alias
