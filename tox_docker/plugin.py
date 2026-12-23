@@ -352,7 +352,7 @@ def clean_up_containers(tox_env: ToxEnv) -> None:
     then.
 
     All containers created for the ``tox_env`` are looked up by labels set
-    in ``func:docker_run()``, and stopped. This is safe to call even if
+    in :func:`docker_run`, and stopped. This is safe to call even if
     containers were created but not yet started.
 
     Containers named in --docker-dont-stop are left running. An error
