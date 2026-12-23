@@ -5,11 +5,14 @@ __all__ = (
     "tox_before_run_commands",
 )
 
+from io import BytesIO
 from logging import getLogger
 from typing import Dict, List, Mapping, Union
 import os
+import shlex
 import socket
 import sys
+import tarfile
 import time
 
 from docker.errors import ImageNotFound
@@ -39,6 +42,11 @@ def log(line: str) -> None:
 
 class HealthCheckFailed(Exception):
     pass
+
+
+# Written after start so a container can wait for mapped host and port values
+# before launching a service that must advertise them
+CONTAINER_ENV_FILE = "/tmp/tox-docker.env"
 
 
 def get_gateway_ip(container: Container) -> str:
@@ -231,6 +239,37 @@ def docker_run(
     return container
 
 
+def format_env_file(env: Mapping[str, str]) -> str:
+    lines = [f"export {key}={shlex.quote(value)}" for key, value in sorted(env.items())]
+    return "\n".join(lines) + "\n"
+
+
+def docker_write_env_file(
+    container_config: ContainerConfig, container: Container
+) -> None:
+    container.reload()
+    env = get_env_vars(container_config, container)
+    content = format_env_file(env).encode()
+    log(f"write {CONTAINER_ENV_FILE!r} (from {container_config.name!r})")
+
+    directory, filename = os.path.split(CONTAINER_ENV_FILE)
+    archive_bytes = BytesIO()
+
+    with tarfile.open(fileobj=archive_bytes, mode="w") as tar:
+        info = tarfile.TarInfo(name=filename)
+        info.size = len(content)
+        info.mode = 0o644
+        info.mtime = int(time.time())
+        tar.addfile(info, BytesIO(content))
+
+    archive_bytes.seek(0)
+
+    if not container.put_archive(directory, archive_bytes.getvalue()):
+        raise RuntimeError(
+            f"failed to write {CONTAINER_ENV_FILE!r} into {container_config.name!r}"
+        )
+
+
 def docker_health_check(
     container_config: ContainerConfig, container: Container
 ) -> None:
@@ -316,6 +355,8 @@ def tox_before_run_commands(tox_env: ToxEnv) -> None:
             container = docker_run(container_config, running_containers, tox_env.name)
             config_and_container.append((container_config, container))
             running_containers[container_config.runas_name] = container
+            if container_config.write_env_file:
+                docker_write_env_file(container_config, container)
 
         for container_config, container in config_and_container:
             try:

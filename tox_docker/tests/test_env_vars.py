@@ -1,5 +1,5 @@
 from tox_docker.config import ContainerConfig, ExposedPort, Image
-from tox_docker.plugin import escape_env_var, get_port_env_var
+from tox_docker.plugin import escape_env_var, format_env_file, get_port_env_var
 
 
 def test_escape_env_var() -> None:
@@ -44,3 +44,12 @@ def test_get_port_env_var_protocol_is_case_insensitive() -> None:
     exposed = next(iter(config.expose))
     assert "1234/tcp" == exposed.container_port_proto
     assert "CUSTOM_ENV_VAR" == get_port_env_var(config, "1234/tcp")
+
+
+def test_format_env_file_is_sourceable() -> None:
+    content = format_env_file(
+        {"KAFKA_9092_TCP_PORT": "34567", "KAFKA_HOST": "172.17.0.1"}
+    )
+    assert content == (
+        "export KAFKA_9092_TCP_PORT=34567\n" "export KAFKA_HOST=172.17.0.1\n"
+    )

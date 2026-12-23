@@ -72,6 +72,35 @@ The ``[docker:container-name]`` section may contain the following directives:
     upper case, and non-alphanumeric characters replaced with an underscore
     (``_``).
 
+``write_env_file``
+    If true, after the container starts tox-docker writes the same host and
+    port variables that it exports to the testenv into
+    ``/tmp/tox-docker.env`` inside the container. The file is a list of
+    ``export NAME=value`` lines, so a shell can load it with
+    ``. /tmp/tox-docker.env``. Defaults to false.
+
+    Docker assigns ephemeral host ports when the container starts, so those
+    values cannot be placed in the container ``environment`` beforehand.
+    A service that must advertise its public address at startup, such as
+    Kafka, can wait for this file, then start. ``write_env_file`` does not
+    change the container command: the image must wait for the file itself,
+    typically with a custom Dockerfile::
+
+        # Dockerfile
+        FROM confluentinc/cp-kafka:8.3.2
+        CMD ["sh", "-c", "while [ ! -f /tmp/tox-docker.env ]; do sleep 0.1; done; . /tmp/tox-docker.env; export KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://$KAFKA_HOST:$KAFKA_9092_TCP_PORT; exec /etc/confluent/docker/run"]
+
+        # tox.ini
+        [docker:kafka]
+        dockerfile = {toxinidir}/Dockerfile
+        write_env_file = True
+
+    The file uses the same variable names as the testenv. If ``expose`` is
+    set, those names are used instead of the defaults. The file is written
+    before health checks run. A health check that talks to the service
+    should tolerate the wait loop, for example with
+    ``healthcheck_start_period``.
+
 ``links``
     A multi-line list of `container links
     <https://docs.docker.com/network/links/>`__, as ``other-container-name``

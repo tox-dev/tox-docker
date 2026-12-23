@@ -252,6 +252,7 @@ class ContainerConfig:
         host_var: Optional[HostVar] = None,
         links: Optional[Collection[Link]] = None,
         volumes: Optional[Collection[Volume]] = None,
+        write_env_file: bool = False,
     ) -> None:
         self.name = name
         self.runas_name = runas_name(name)
@@ -264,6 +265,7 @@ class ContainerConfig:
         self.host_var = str(host_var) if host_var else ""
         self.links: Collection[Link] = links or []
         self.mounts: Collection[Mount] = [v.docker_mount for v in volumes or ()]
+        self.write_env_file = write_env_file
 
         self.healthcheck_cmd = healthcheck_cmd
         self.healthcheck_interval = (
@@ -341,6 +343,15 @@ class DockerConfigSet(ConfigSet):
             default=[],
             desc="volumes to attach",
         )
+        self.add_config(
+            keys=["write_env_file"],
+            of_type=bool,
+            default=False,
+            desc=(
+                "after start, write host and port variables to "
+                "/tmp/tox-docker.env inside the container"
+            ),
+        )
 
         self.add_config(
             keys=["healthcheck_cmd"],
@@ -404,4 +415,5 @@ def parse_container_config(docker_config: DockerConfigSet) -> ContainerConfig:
         host_var=docker_config["host_var"],
         links=docker_config["links"],
         volumes=docker_config["volumes"],
+        write_env_file=docker_config["write_env_file"],
     )
