@@ -1,3 +1,4 @@
+from pathlib import Path
 from unittest.mock import Mock, patch
 import os
 
@@ -143,3 +144,23 @@ def test_tmpfs_mount_is_configured() -> None:
     assert mount["Type"] == "tmpfs"
     assert mount["TmpfsOptions"]["SizeBytes"] == 1024 * 1024
     assert mount["TmpfsOptions"]["Mode"] == 0o1777
+
+
+def test_docker_run_rejects_missing_bind_source(tmp_path: Path) -> None:
+    missing = tmp_path / "does-not-exist"
+    config = ContainerConfig(
+        name="missing-source",
+        image=Image("redis:7-alpine"),
+        dockerfile=None,
+        dockerfile_target="",
+        stop=True,
+        volumes=[Volume(f"bind:rw:{missing}:/data")],
+    )
+    config.runnable_image = Mock(id="image-id", short_id="image")
+    client = Mock()
+
+    with patch("tox_docker.plugin.docker_module.from_env", return_value=client):
+        with pytest.raises(ValueError, match="Volume source .* does not exist"):
+            docker_run(config, {}, "integration")
+
+    client.containers.run.assert_not_called()
