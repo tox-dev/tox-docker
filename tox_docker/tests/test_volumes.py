@@ -67,7 +67,7 @@ def test_docker_run_skips_host_source_check_for_tmpfs() -> None:
     with patch("tox_docker.plugin.docker_module.from_env", return_value=client), patch(
         "tox_docker.plugin.os.path.exists"
     ) as exists:
-        docker_run(config, {})
+        docker_run(config, {}, "integration")
 
     exists.assert_not_called()
     assert client.containers.run.call_args.kwargs["mounts"] == list(config.mounts)
