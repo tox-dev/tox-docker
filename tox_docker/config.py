@@ -30,7 +30,7 @@ IMAGE_NAME = re.compile(
 ENV_VAR = re.compile("[A-Z0-9_]+")
 
 
-def runas_name(container_name: str, pid: Optional[int] = None) -> str:
+def runas_name(container_name: str) -> str:
     """
     Generate a name safe for use in parallel scenarios
 
@@ -39,8 +39,7 @@ def runas_name(container_name: str, pid: Optional[int] = None) -> str:
     needing to maintain a mapping.
 
     """
-    pid = pid or os.getpid()
-    return f"{container_name}-tox-{pid}-{get_ident()}"
+    return f"{container_name}-tox-{os.getpid()}-{get_ident()}"
 
 
 class Image:
