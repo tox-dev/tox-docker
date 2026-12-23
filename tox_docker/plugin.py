@@ -6,13 +6,13 @@ __all__ = (
 )
 
 from logging import getLogger
-from typing import Dict, Iterable, List, Mapping, Optional, Tuple, Union
+from typing import Dict, List, Mapping, Union
 import os
 import socket
 import sys
 import time
 
-from docker.errors import ImageNotFound, NotFound
+from docker.errors import ImageNotFound
 from docker.models.containers import Container
 from tox.config.cli.parser import ToxParser
 from tox.config.loader.section import Section
@@ -172,7 +172,7 @@ def docker_build(container_config: ContainerConfig) -> None:
 def docker_run(
     container_config: ContainerConfig,
     running_containers: RunningContainers,
-    env_name: Optional[str] = None,
+    env_name: str,
 ) -> Container:
     docker = docker_module.from_env(version="auto")
 
@@ -211,10 +211,9 @@ def docker_run(
 
     labels = {
         "tox-docker.container-name": container_config.name,
+        "tox-docker.env-name": env_name,
         "tox-docker.pid": str(os.getpid()),
     }
-    if env_name is not None:
-        labels["tox-docker.env-name"] = env_name
 
     container = docker.containers.run(
         container_config.runnable_image.id,
@@ -266,19 +265,6 @@ def docker_stop(container_config: ContainerConfig, container: Container) -> None
         container.remove(v=True, force=True)
     else:
         log(f"leave '{container.short_id}' (from {container_config.name!r}) running")
-
-
-def docker_get(container_config: ContainerConfig) -> Optional[Container]:
-    docker = docker_module.from_env(version="auto")
-    try:
-        return docker.containers.get(container_config.runas_name)
-    except NotFound:
-        return None
-
-
-def stop_containers(containers: Iterable[Tuple[ContainerConfig, Container]]) -> None:
-    for container_config, container in containers:
-        docker_stop(container_config, container)
 
 
 @impl
@@ -358,19 +344,39 @@ def tox_after_run_commands(
 
 
 def clean_up_containers(tox_env: ToxEnv) -> None:
+    """
+    Remove the containers this tox process started for the env
+
+    Called after the env's commands run, and also when starting containers
+    fails partway through, since tox doesn't call tox_after_run_commands
+    then.
+
+    All containers created for the ``tox_env`` are looked up by labels set
+    in ``func:docker_run()``, and stopped. This is safe to call even if
+    containers were created but not yet started.
+
+    Containers named in --docker-dont-stop are left running. An error
+    removing a container is raised to the caller.
+
+    """
+    docker = docker_module.from_env(version="auto")
+    containers = docker.containers.list(
+        all=True,
+        filters={
+            "label": [
+                f"tox-docker.env-name={tox_env.name}",
+                f"tox-docker.pid={os.getpid()}",
+            ]
+        },
+    )
+    by_name = {c.labels.get("tox-docker.container-name"): c for c in containers}
+
     docker_confs = tox_env.conf.load("docker")
-
-    container_configs = [
-        parse_container_config(docker_conf) for docker_conf in docker_confs
-    ]
-
-    configs_and_containers = []
-    for config in container_configs:
-        container = docker_get(config)
+    for docker_conf in docker_confs:
+        container_config = parse_container_config(docker_conf)
+        container = by_name.get(container_config.name)
         if container:
-            configs_and_containers.append((config, container))
-
-    stop_containers(configs_and_containers)
+            docker_stop(container_config, container)
 
 
 @impl
