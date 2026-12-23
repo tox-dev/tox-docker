@@ -15,9 +15,9 @@ def find_container(instance_name: str) -> Container:
     for container in client.containers.list():
         labels = container.attrs["Config"].get("Labels") or {}
         if (
-            labels.get("tox_docker_container_name") == instance_name
-            and labels.get("tox_docker_pid") == pid
-            and (env_name is None or labels.get("tox_docker_env_name") == env_name)
+            labels.get("tox-docker.container-name") == instance_name
+            and labels.get("tox-docker.pid") == pid
+            and (env_name is None or labels.get("tox-docker.env-name") == env_name)
         ):
             return container
 

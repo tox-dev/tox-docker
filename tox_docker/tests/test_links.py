@@ -59,7 +59,7 @@ def test_docker_run_resolves_link_and_labels_container() -> None:
 
     kwargs = client.containers.run.call_args.kwargs
     assert kwargs["links"] == {"target-id": "redis"}
-    assert kwargs["labels"]["tox_docker_env_name"] == "parallel-a"
+    assert kwargs["labels"]["tox-docker.env-name"] == "parallel-a"
 
 
 def test_link_parsing_rejects_trailing_colon() -> None:

@@ -210,11 +210,11 @@ def docker_run(
     log(f"run {image_name!r} (from {container_config.name!r})")
 
     labels = {
-        "tox_docker_container_name": container_config.name,
-        "tox_docker_pid": str(os.getpid()),
+        "tox-docker.container-name": container_config.name,
+        "tox-docker.pid": str(os.getpid()),
     }
     if env_name is not None:
-        labels["tox_docker_env_name"] = env_name
+        labels["tox-docker.env-name"] = env_name
 
     container = docker.containers.run(
         container_config.runnable_image.id,

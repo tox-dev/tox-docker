@@ -16,9 +16,9 @@ def test_find_container_matches_tox_env() -> None:
     other.attrs = {
         "Config": {
             "Labels": {
-                "tox_docker_container_name": "db",
-                "tox_docker_pid": "123",
-                "tox_docker_env_name": "a",
+                "tox-docker.container-name": "db",
+                "tox-docker.pid": "123",
+                "tox-docker.env-name": "a",
             }
         }
     }
@@ -26,9 +26,9 @@ def test_find_container_matches_tox_env() -> None:
     matching.attrs = {
         "Config": {
             "Labels": {
-                "tox_docker_container_name": "db",
-                "tox_docker_pid": "123",
-                "tox_docker_env_name": "b",
+                "tox-docker.container-name": "db",
+                "tox-docker.pid": "123",
+                "tox-docker.env-name": "b",
             }
         }
     }
