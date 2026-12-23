@@ -28,6 +28,7 @@ from tox_docker.config import (
     ContainerConfig,
     DockerConfigSet,
     parse_container_config,
+    runas_name,
     RunningContainers,
 )
 
@@ -171,6 +172,7 @@ def docker_build(container_config: ContainerConfig) -> None:
 def docker_run(
     container_config: ContainerConfig,
     running_containers: RunningContainers,
+    env_name: Optional[str] = None,
 ) -> Container:
     docker = docker_module.from_env(version="auto")
 
@@ -190,11 +192,12 @@ def docker_run(
 
     links = {}
     for link in container_config.links:
-        if link.target not in running_containers:
+        target = runas_name(link.target)
+        if target not in running_containers:
             raise ValueError(
-                f"Container {link.target!r} not running; it must come before {container_config.name!r} in the docker= list"
+                f"Container {target!r} not running; it must come before {container_config.name!r} in the docker= list"
             )
-        other_container = running_containers[link.target]
+        other_container = running_containers[target]
         links[other_container.id] = link.alias
 
     for mount in container_config.mounts:
@@ -206,11 +209,19 @@ def docker_run(
     image_name = container_config.image or container_config.runnable_image.short_id
     log(f"run {image_name!r} (from {container_config.name!r})")
 
+    labels = {
+        "tox_docker_container_name": container_config.name,
+        "tox_docker_pid": str(os.getpid()),
+    }
+    if env_name is not None:
+        labels["tox_docker_env_name"] = env_name
+
     container = docker.containers.run(
         container_config.runnable_image.id,
         name=container_config.runas_name,
         detach=True,
         environment=container_config.environment,
+        labels=labels,
         healthcheck=healthcheck or None,
         links=links,
         ports=ports,
@@ -316,7 +327,7 @@ def tox_before_run_commands(tox_env: ToxEnv) -> None:
     running_containers: RunningContainers = {}
     try:
         for container_config in container_configs:
-            container = docker_run(container_config, running_containers)
+            container = docker_run(container_config, running_containers, tox_env.name)
             config_and_container.append((container_config, container))
             running_containers[container_config.runas_name] = container
 

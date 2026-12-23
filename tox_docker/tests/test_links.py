@@ -1,6 +1,9 @@
+from unittest.mock import Mock, patch
+
 import pytest
 
-from tox_docker.config import Link, runas_name
+from tox_docker.config import ContainerConfig, Image, Link, runas_name
+from tox_docker.plugin import docker_run
 from tox_docker.tests.util import find_container
 
 
@@ -15,11 +18,32 @@ def test_linked_containers_can_communicate() -> None:
 
 
 def test_link_parsing() -> None:
-    assert Link("httpd").target == runas_name("httpd")
+    assert Link("httpd").target == "httpd"
     assert Link("httpd").alias == "httpd"
 
-    assert Link("httpd:apache").target == runas_name("httpd")
+    assert Link("httpd:apache").target == "httpd"
     assert Link("httpd:apache").alias == "apache"
+
+
+def test_docker_run_resolves_link_and_labels_container() -> None:
+    target = Mock(id="target-id")
+    config = ContainerConfig(
+        name="client",
+        image=Image("redis:7-alpine"),
+        dockerfile=None,
+        dockerfile_target="",
+        stop=True,
+        links=[Link("redis:redis")],
+    )
+    config.runnable_image = Mock(id="image-id", short_id="image")
+    client = Mock()
+
+    with patch("tox_docker.plugin.docker_module.from_env", return_value=client):
+        docker_run(config, {runas_name("redis"): target}, "parallel-a")
+
+    kwargs = client.containers.run.call_args.kwargs
+    assert kwargs["links"] == {"target-id": "redis"}
+    assert kwargs["labels"]["tox_docker_env_name"] == "parallel-a"
 
 
 def test_link_parsing_rejects_trailing_colon() -> None:
