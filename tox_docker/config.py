@@ -38,6 +38,10 @@ def runas_name(container_name: str) -> str:
     or `tox -p`. Process and thread IDs distinguish concurrent runs without
     needing to maintain a mapping.
 
+    The name depends on the calling thread, so starting, linking, and
+    cleaning up an env's containers must all happen on the thread that runs
+    that env. tox runs all of an env's hooks on one thread.
+
     """
     return f"{container_name}-tox-{os.getpid()}-{get_ident()}"
 

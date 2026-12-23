@@ -23,6 +23,8 @@ Container Naming & Parallel Runs
 
 Since version 4, tox-docker adds a suffix to the name of running containers,
 so that parallel invocations of tox may succeed (eg on a busy CI server).
+Environments run in parallel with ``tox -p`` each get their own copy of the
+containers they use, even when several environments use the same container.
 The details of the name suffix are not specified, and may change in a future
 version -- you should not rely on the details of the generated name.
 
