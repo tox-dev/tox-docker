@@ -13,6 +13,8 @@
       start (thanks @vinilpolepalli)
     * Normalize case handling in ``expose`` so that eg ``5432/TCP`` is accepted
       if the protocol is written in upper case (thanks @Eruditi)
+    * Fixed parallel runs (``tox -p``) of environments that use the same
+      containers (thanks @sourenaraya)
 * 5.0.1
     * Corrected link & typos in README (thanks @kurtmckee)
     * Removed redundant seed-isort-config precommit hook (thanks @kurtmckee)
