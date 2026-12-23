@@ -47,6 +47,12 @@ jobs:
           tox -e integration
           python tox_docker/tests/assert_containers_and_volumes_unchanged.py .
 
+      - name: Check parallel runs with shared links
+        run: |
+          python tox_docker/tests/capture_containers_and_volumes.py .
+          tox -p 2 -e parallel-a,parallel-b
+          python tox_docker/tests/assert_containers_and_volumes_unchanged.py .
+
       - name: Type check
         run: tox -e mypy
 

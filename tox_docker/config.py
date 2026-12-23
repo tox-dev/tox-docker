@@ -1,4 +1,5 @@
 from pathlib import Path
+from threading import get_ident
 from typing import Collection, Dict, List, Mapping, Optional
 import os
 import os.path
@@ -34,12 +35,12 @@ def runas_name(container_name: str, pid: Optional[int] = None) -> str:
     Generate a name safe for use in parallel scenarios
 
     This can be either separate invocations of tox (eg on a busy CI server)
-    or `tox -p`. The returned name will be stable for a given container name,
-    to avoid needing to maintain a mapping.
+    or `tox -p`. Process and thread IDs distinguish concurrent runs without
+    needing to maintain a mapping.
 
     """
     pid = pid or os.getpid()
-    return f"{container_name}-tox-{pid}"
+    return f"{container_name}-tox-{pid}-{get_ident()}"
 
 
 class Image:
@@ -114,7 +115,8 @@ class Link:
         if sep and not alias:
             raise ValueError(f"Link '{target}:' missing alias")
 
-        self.target = runas_name(target)
+        # Resolve the running name in docker_run() on the starting thread.
+        self.target = target
 
         # this is what the target will be known as INSIDE the
         # container, so don't substitute the runas_name here
