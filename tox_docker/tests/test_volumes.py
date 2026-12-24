@@ -42,6 +42,57 @@ def test_tmpfs_rejects_unknown_option() -> None:
         Volume("tmpfs:rw;unknown=value:/container_dir")
 
 
+@pytest.mark.parametrize(
+    "config_line",
+    [
+        "tmpfs:rw;size:/container_dir",
+        "tmpfs:rw;:/container_dir",
+        "tmpfs:rw;size=1m=2g:/container_dir",
+    ],
+)
+def test_tmpfs_rejects_malformed_options(config_line: str) -> None:
+    with pytest.raises(ValueError) as exc_info:
+        Volume(config_line)
+    assert config_line in str(exc_info.value)
+
+
+@pytest.mark.parametrize("option", ["size=", "size=0", "size=-1m", "size=rwx"])
+def test_tmpfs_rejects_invalid_size(option: str) -> None:
+    config_line = f"tmpfs:rw;{option}:/container_dir"
+    with pytest.raises(ValueError) as exc_info:
+        Volume(config_line)
+    assert config_line in str(exc_info.value)
+
+
+@pytest.mark.parametrize("option", ["mode=", "mode=rwx", "mode=0", "mode=10000"])
+def test_tmpfs_rejects_invalid_mode(option: str) -> None:
+    config_line = f"tmpfs:rw;{option}:/container_dir"
+    with pytest.raises(ValueError) as exc_info:
+        Volume(config_line)
+    assert config_line in str(exc_info.value)
+
+
+def test_tmpfs_strips_option_whitespace() -> None:
+    mount = Volume("tmpfs:rw; size = 1m ; mode = 1777 :/container_dir").docker_mount
+
+    assert mount["TmpfsOptions"] == {
+        "SizeBytes": 1024 * 1024,
+        "Mode": 0o1777,
+    }
+
+
+def test_tmpfs_rejects_duplicate_options() -> None:
+    config_line = "tmpfs:rw;size=1m; size = 1g:/container_dir"
+    with pytest.raises(ValueError, match="Duplicate option") as exc_info:
+        Volume(config_line)
+    assert config_line in str(exc_info.value)
+
+
+def test_unknown_volume_type_is_rejected_before_options() -> None:
+    with pytest.raises(ValueError, match="type must be 'bind' or 'tmpfs'"):
+        Volume("unknown:invalid:/host_dir:/container_dir")
+
+
 def test_tmpfs_rejects_outside_path() -> None:
     with pytest.raises(ValueError, match="must not have an outside path"):
         Volume("tmpfs:rw:/host_dir:/container_dir")

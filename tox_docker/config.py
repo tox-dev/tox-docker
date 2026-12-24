@@ -5,9 +5,11 @@ import os
 import os.path
 import re
 
+from docker.errors import DockerException
 from docker.models.containers import Container as DockerContainer
 from docker.models.images import Image as DockerImage
 from docker.types import Mount
+from docker.utils import parse_bytes
 from tox.config.sets import ConfigSet
 
 # nanoseconds in a second; named "SECOND" so that "1.5 * SECOND" makes sense
@@ -27,6 +29,7 @@ IMAGE_NAME = re.compile(
     r"\Z"
 )
 
+KEY_VALUE_SEPARATOR = "="
 ENV_VAR = re.compile("[A-Z0-9_]+")
 
 
@@ -79,7 +82,7 @@ class Dockerfile:
 
 class ExposedPort:
     def __init__(self, config_line: str) -> None:
-        env_var, _, container_port_proto = config_line.partition("=")
+        env_var, _, container_port_proto = config_line.partition(KEY_VALUE_SEPARATOR)
         container_port, _, protocol = container_port_proto.partition("/")
 
         if not ENV_VAR.match(env_var):
@@ -134,6 +137,9 @@ class Volume:
 
         volume_type, options_str, *_outside_path, inside_path = parts
 
+        if volume_type not in ("bind", "tmpfs"):
+            raise ValueError(f"Volume {config_line!r} type must be 'bind' or 'tmpfs'")
+
         if not os.path.isabs(inside_path):
             raise ValueError(f"Mount point {inside_path!r} must be an absolute path")
 
@@ -154,16 +160,14 @@ class Volume:
             if not os.path.isabs(outside):
                 raise ValueError(f"Volume source {outside!r} must be an absolute path")
             mount_params["source"] = outside
-        # tmpfs-specific setup
-        elif volume_type == "tmpfs":
+        else:
+            # tmpfs-specific setup
             if _outside_path:
                 raise ValueError(
                     f"Volume {config_line!r} of type 'tmpfs' must not have an outside path"
                 )
             # tmpfs does not have source, so empty string
             mount_params["source"] = ""
-        else:
-            raise ValueError(f"Volume {config_line!r} type must be 'bind' or 'tmpfs'")
 
         self.docker_mount = Mount(**mount_params)
 
@@ -183,15 +187,48 @@ class Volume:
         result["read_only"] = bool(access_mode == "ro")
 
         # parsing additional options
+        seen_options = set()
         for other_option in other_options:
-            key, value = other_option.split("=")
+            key, separator, value = other_option.partition(KEY_VALUE_SEPARATOR)
+            key = key.strip()
+            value = value.strip()
+            if not separator or KEY_VALUE_SEPARATOR in value or not key:
+                raise ValueError(
+                    f"Invalid option {other_option!r} in volume {config_line!r}: "
+                    f"expected exactly one {KEY_VALUE_SEPARATOR!r}"
+                )
+            if key in seen_options:
+                raise ValueError(f"Duplicate option {key!r} in volume {config_line!r}")
+            seen_options.add(key)
+
             if volume_type == "tmpfs" and key == "size":  # e.g. 64m
-                result["tmpfs_size"] = value
+                try:
+                    size = parse_bytes(value)
+                except (DockerException, TypeError, ValueError, OverflowError) as error:
+                    raise ValueError(
+                        f"Invalid size for volume {config_line!r}"
+                    ) from error
+                if size <= 0:
+                    raise ValueError(
+                        f"Size must be greater than zero in volume {config_line!r}"
+                    )
+                result["tmpfs_size"] = size
             elif volume_type == "tmpfs" and key == "mode":  # e.g. 1777
-                result["tmpfs_mode"] = int(value, 8)
+                try:
+                    mode = int(value, 8)
+                except (TypeError, ValueError) as error:
+                    raise ValueError(
+                        f"Invalid mode for volume {config_line!r}"
+                    ) from error
+                if not 0 < mode <= 0o7777:
+                    raise ValueError(
+                        f"Mode must be between 1 and 0o7777 in volume {config_line!r}"
+                    )
+                result["tmpfs_mode"] = mode
             else:
                 raise ValueError(
-                    f"'{other_option!r}' is not a valid option for volume of type '{volume_type}'"
+                    f"{other_option!r} is not a valid option for volume "
+                    f"of type {volume_type!r} in {config_line!r}"
                 )
 
         return result
