@@ -73,11 +73,15 @@ The ``[docker:container-name]`` section may contain the following directives:
     (``_``).
 
 ``write_env_file``
-    If true, after the container starts tox-docker writes the same host and
-    port variables that it exports to the testenv into
-    ``/tmp/tox-docker.env`` inside the container. The file is a list of
-    ``export NAME=value`` lines, so a shell can load it with
-    ``. /tmp/tox-docker.env``. Defaults to false.
+    Absolute path inside the container where tox-docker writes the same host
+    and port variables that it exports to the testenv, for example
+    ``/path/to/tox-docker.env``. The file is a list of ``export NAME=value``
+    lines, so a shell can load it with ``. /path/to/tox-docker.env``. If
+    unset, no file is written.
+
+    The parent directory must already exist in the container. tox-docker
+    does not create it. If Docker cannot write the file, the run fails with
+    an error that names the container and the path.
 
     Docker assigns ephemeral host ports when the container starts, so those
     values cannot be placed in the container ``environment`` beforehand.
@@ -93,7 +97,7 @@ The ``[docker:container-name]`` section may contain the following directives:
         # tox.ini
         [docker:kafka]
         dockerfile = {toxinidir}/Dockerfile
-        write_env_file = True
+        write_env_file = /tmp/tox-docker.env
 
     The file uses the same variable names as the testenv. If ``expose`` is
     set, those names are used instead of the defaults. The file is written

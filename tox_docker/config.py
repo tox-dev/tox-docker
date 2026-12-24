@@ -252,7 +252,7 @@ class ContainerConfig:
         host_var: Optional[HostVar] = None,
         links: Optional[Collection[Link]] = None,
         volumes: Optional[Collection[Volume]] = None,
-        write_env_file: bool = False,
+        write_env_file: Optional[str] = None,
     ) -> None:
         self.name = name
         self.runas_name = runas_name(name)
@@ -345,11 +345,11 @@ class DockerConfigSet(ConfigSet):
         )
         self.add_config(
             keys=["write_env_file"],
-            of_type=bool,
-            default=False,
+            of_type=Optional[str],
+            default=None,
             desc=(
-                "after start, write host and port variables to "
-                "/tmp/tox-docker.env inside the container"
+                "after start, write host and port variables to this "
+                "absolute path inside the container"
             ),
         )
 
@@ -397,6 +397,14 @@ def parse_container_config(docker_config: DockerConfigSet) -> ContainerConfig:
     if docker_config["dockerfile_target"] and not docker_config["dockerfile"]:
         raise ValueError(
             f"{docker_config.name}: dockerfile_target specified, but no dockerfile"
+        )
+
+    write_env_file = docker_config["write_env_file"]
+    if write_env_file is not None and (
+        not os.path.isabs(write_env_file) or write_env_file.endswith("/")
+    ):
+        raise ValueError(
+            f"{docker_config.name}: write_env_file must be an absolute file path"
         )
 
     return ContainerConfig(

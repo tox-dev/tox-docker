@@ -15,7 +15,7 @@ import sys
 import tarfile
 import time
 
-from docker.errors import ImageNotFound
+from docker.errors import APIError, ImageNotFound
 from docker.models.containers import Container
 from tox.config.cli.parser import ToxParser
 from tox.config.loader.section import Section
@@ -42,11 +42,6 @@ def log(line: str) -> None:
 
 class HealthCheckFailed(Exception):
     pass
-
-
-# Written after start so a container can wait for mapped host and port values
-# before launching a service that must advertise them
-CONTAINER_ENV_FILE = "/tmp/tox-docker.env"
 
 
 def get_gateway_ip(container: Container) -> str:
@@ -247,27 +242,52 @@ def format_env_file(env: Mapping[str, str]) -> str:
 def docker_write_env_file(
     container_config: ContainerConfig, container: Container
 ) -> None:
-    container.reload()
-    env = get_env_vars(container_config, container)
-    content = format_env_file(env).encode()
-    log(f"write {CONTAINER_ENV_FILE!r} (from {container_config.name!r})")
+    path = container_config.write_env_file
+    assert path
 
-    directory, filename = os.path.split(CONTAINER_ENV_FILE)
-    archive_bytes = BytesIO()
+    try:
+        container.reload()
+        env = get_env_vars(container_config, container)
+        content = format_env_file(env).encode()
+        log(f"write {path!r} (from {container_config.name!r})")
 
-    with tarfile.open(fileobj=archive_bytes, mode="w") as tar:
-        info = tarfile.TarInfo(name=filename)
-        info.size = len(content)
-        info.mode = 0o644
-        info.mtime = int(time.time())
-        tar.addfile(info, BytesIO(content))
+        # The parent directory must already exist; Docker extracts the archive
+        # into it and does not create missing parents. put_archive can make the
+        # destination visible before the contents are written, so write a
+        # temporary name in the same directory and rename it into place.
+        directory, filename = os.path.split(path)
+        tmp_name = f".{filename}.tox-docker.tmp"
+        tmp_path = os.path.join(directory, tmp_name)
+        archive_bytes = BytesIO()
 
-    archive_bytes.seek(0)
+        with tarfile.open(fileobj=archive_bytes, mode="w") as tar:
+            info = tarfile.TarInfo(name=tmp_name)
+            info.size = len(content)
+            info.mode = 0o644
+            info.mtime = int(time.time())
+            tar.addfile(info, BytesIO(content))
 
-    if not container.put_archive(directory, archive_bytes.getvalue()):
-        raise RuntimeError(
-            f"failed to write {CONTAINER_ENV_FILE!r} into {container_config.name!r}"
+        archive_bytes.seek(0)
+
+        if not container.put_archive(directory, archive_bytes.getvalue()):
+            raise RuntimeError(
+                f"failed to write {path!r} into {container_config.name!r}"
+            )
+
+        # put_archive stores the file as root, so rename it as root too
+        exit_code, output = container.exec_run(
+            ["mv", "-f", tmp_path, path], user="root"
         )
+        if exit_code != 0:
+            detail = output.decode().strip() if output else ""
+            message = f"failed to write {path!r} into {container_config.name!r}"
+            if detail:
+                message = f"{message}: {detail}"
+            raise RuntimeError(message)
+    except APIError as error:
+        raise RuntimeError(
+            f"failed to write {path!r} into {container_config.name!r}: {error}"
+        ) from error
 
 
 def docker_health_check(
