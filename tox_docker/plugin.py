@@ -5,14 +5,18 @@ __all__ = (
     "tox_before_run_commands",
 )
 
+from io import BytesIO
 from logging import getLogger
 from typing import Dict, List, Mapping, Union
 import os
+import posixpath
+import shlex
 import socket
 import sys
+import tarfile
 import time
 
-from docker.errors import ImageNotFound
+from docker.errors import APIError, ImageNotFound
 from docker.models.containers import Container
 from tox.config.cli.parser import ToxParser
 from tox.config.loader.section import Section
@@ -231,6 +235,61 @@ def docker_run(
     return container
 
 
+def format_env_file(env: Mapping[str, str]) -> str:
+    lines = [f"export {key}={shlex.quote(value)}" for key, value in sorted(env.items())]
+    return "\n".join(lines) + "\n"
+
+
+def docker_write_env_file(
+    container_config: ContainerConfig, container: Container
+) -> None:
+    path = container_config.write_env_file
+    assert path
+
+    try:
+        container.reload()
+        env = get_env_vars(container_config, container)
+        content = format_env_file(env).encode()
+        log(f"write {path!r} (from {container_config.name!r})")
+
+        # The parent directory must already exist; Docker extracts the archive
+        # into it and does not create missing parents. put_archive can make the
+        # destination visible before the contents are written, so write a
+        # temporary name in the same directory and rename it into place.
+        directory, filename = posixpath.split(path)
+        tmp_name = f".{filename}.tox-docker.tmp"
+        tmp_path = posixpath.join(directory, tmp_name)
+        archive_bytes = BytesIO()
+
+        with tarfile.open(fileobj=archive_bytes, mode="w") as tar:
+            info = tarfile.TarInfo(name=tmp_name)
+            info.size = len(content)
+            info.mode = 0o644
+            info.mtime = int(time.time())
+            tar.addfile(info, BytesIO(content))
+
+        archive_bytes.seek(0)
+
+        if not container.put_archive(directory, archive_bytes.getvalue()):
+            raise RuntimeError(
+                f"failed to write {path!r} into {container_config.name!r}"
+            )
+
+        # put_archive stores the file as uid 0, so rename it as uid 0 too.
+        # "0" works even when the image has no user named root.
+        exit_code, output = container.exec_run(["mv", "-f", tmp_path, path], user="0")
+        if exit_code != 0:
+            detail = output.decode().strip() if output else ""
+            message = f"failed to write {path!r} into {container_config.name!r}"
+            if detail:
+                message = f"{message}: {detail}"
+            raise RuntimeError(message)
+    except APIError as error:
+        raise RuntimeError(
+            f"failed to write {path!r} into {container_config.name!r}: {error}"
+        ) from error
+
+
 def docker_health_check(
     container_config: ContainerConfig, container: Container
 ) -> None:
@@ -316,6 +375,8 @@ def tox_before_run_commands(tox_env: ToxEnv) -> None:
             container = docker_run(container_config, running_containers, tox_env.name)
             config_and_container.append((container_config, container))
             running_containers[container_config.runas_name] = container
+            if container_config.write_env_file:
+                docker_write_env_file(container_config, container)
 
         for container_config, container in config_and_container:
             try:

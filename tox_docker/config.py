@@ -3,6 +3,7 @@ from threading import get_ident
 from typing import Collection, Dict, List, Mapping, Optional, Union
 import os
 import os.path
+import posixpath
 import re
 
 from docker.errors import DockerException
@@ -252,6 +253,7 @@ class ContainerConfig:
         host_var: Optional[HostVar] = None,
         links: Optional[Collection[Link]] = None,
         volumes: Optional[Collection[Volume]] = None,
+        write_env_file: Optional[str] = None,
     ) -> None:
         self.name = name
         self.runas_name = runas_name(name)
@@ -264,6 +266,7 @@ class ContainerConfig:
         self.host_var = str(host_var) if host_var else ""
         self.links: Collection[Link] = links or []
         self.mounts: Collection[Mount] = [v.docker_mount for v in volumes or ()]
+        self.write_env_file = write_env_file
 
         self.healthcheck_cmd = healthcheck_cmd
         self.healthcheck_interval = (
@@ -341,6 +344,15 @@ class DockerConfigSet(ConfigSet):
             default=[],
             desc="volumes to attach",
         )
+        self.add_config(
+            keys=["write_env_file"],
+            of_type=Optional[str],
+            default=None,
+            desc=(
+                "after start, write host and port variables to this "
+                "absolute path inside the container"
+            ),
+        )
 
         self.add_config(
             keys=["healthcheck_cmd"],
@@ -388,6 +400,17 @@ def parse_container_config(docker_config: DockerConfigSet) -> ContainerConfig:
             f"{docker_config.name}: dockerfile_target specified, but no dockerfile"
         )
 
+    write_env_file = docker_config["write_env_file"]
+    if write_env_file is not None and not (
+        posixpath.isabs(write_env_file)
+        and posixpath.normpath(write_env_file) == write_env_file
+        and posixpath.basename(write_env_file)  # rejects / and // filepaths
+    ):
+        raise ValueError(
+            f"{docker_config.name}: write_env_file must be an absolute path to a file, "
+            f"with no '.' or '..' parts"
+        )
+
     return ContainerConfig(
         name=docker_config.name,
         image=docker_config["image"],
@@ -404,4 +427,5 @@ def parse_container_config(docker_config: DockerConfigSet) -> ContainerConfig:
         host_var=docker_config["host_var"],
         links=docker_config["links"],
         volumes=docker_config["volumes"],
+        write_env_file=docker_config["write_env_file"],
     )
