@@ -9,6 +9,7 @@ from io import BytesIO
 from logging import getLogger
 from typing import Dict, List, Mapping, Union
 import os
+import posixpath
 import shlex
 import socket
 import sys
@@ -255,9 +256,9 @@ def docker_write_env_file(
         # into it and does not create missing parents. put_archive can make the
         # destination visible before the contents are written, so write a
         # temporary name in the same directory and rename it into place.
-        directory, filename = os.path.split(path)
+        directory, filename = posixpath.split(path)
         tmp_name = f".{filename}.tox-docker.tmp"
-        tmp_path = os.path.join(directory, tmp_name)
+        tmp_path = posixpath.join(directory, tmp_name)
         archive_bytes = BytesIO()
 
         with tarfile.open(fileobj=archive_bytes, mode="w") as tar:
@@ -274,10 +275,9 @@ def docker_write_env_file(
                 f"failed to write {path!r} into {container_config.name!r}"
             )
 
-        # put_archive stores the file as root, so rename it as root too
-        exit_code, output = container.exec_run(
-            ["mv", "-f", tmp_path, path], user="root"
-        )
+        # put_archive stores the file as uid 0, so rename it as uid 0 too.
+        # "0" works even when the image has no user named root.
+        exit_code, output = container.exec_run(["mv", "-f", tmp_path, path], user="0")
         if exit_code != 0:
             detail = output.decode().strip() if output else ""
             message = f"failed to write {path!r} into {container_config.name!r}"

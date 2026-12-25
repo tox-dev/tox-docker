@@ -3,6 +3,7 @@ from threading import get_ident
 from typing import Collection, Dict, List, Mapping, Optional, Union
 import os
 import os.path
+import posixpath
 import re
 
 from docker.errors import DockerException
@@ -400,11 +401,14 @@ def parse_container_config(docker_config: DockerConfigSet) -> ContainerConfig:
         )
 
     write_env_file = docker_config["write_env_file"]
-    if write_env_file is not None and (
-        not os.path.isabs(write_env_file) or write_env_file.endswith("/")
+    if write_env_file is not None and not (
+        posixpath.isabs(write_env_file)
+        and posixpath.normpath(write_env_file) == write_env_file
+        and posixpath.basename(write_env_file)  # rejects / and // filepaths
     ):
         raise ValueError(
-            f"{docker_config.name}: write_env_file must be an absolute file path"
+            f"{docker_config.name}: write_env_file must be an absolute path to a file, "
+            f"with no '.' or '..' parts"
         )
 
     return ContainerConfig(

@@ -73,11 +73,11 @@ The ``[docker:container-name]`` section may contain the following directives:
     (``_``).
 
 ``write_env_file``
-    Absolute path inside the container where tox-docker writes the same host
-    and port variables that it exports to the testenv, for example
-    ``/path/to/tox-docker.env``. The file is a list of ``export NAME=value``
-    lines, so a shell can load it with ``. /path/to/tox-docker.env``. If
-    unset, no file is written.
+    Absolute path to a file inside the container, with no ``.`` or ``..``
+    parts, where tox-docker writes the same host and port variables that it
+    exports to the testenv, for example ``/path/to/tox-docker.env``. The
+    file is a list of ``export NAME=value`` lines, so a shell can load it
+    with ``. /path/to/tox-docker.env``. If unset, no file is written.
 
     The parent directory must already exist in the container. tox-docker
     does not create it. If Docker cannot write the file, the run fails with
