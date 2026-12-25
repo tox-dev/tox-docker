@@ -86,12 +86,20 @@ The ``[docker:container-name]`` section may contain the following directives:
 ``volumes``
     A multi-line list of `volumes
     <https://docs.docker.com/storage/volumes/>`__ to make available to the
-    container, as ``<type>:<options>:[<outside_path_or_name>:]<inside_path>``.
-    The ``type`` must be ``bind`` or ``tmpfs``. For ``bind``, the only supported
-    options are ``rw`` (read-write) or ``ro`` (read-only), and ``outside_path``
-    is required and must exist on the host system. For ``tmpfs``, omit
-    ``outside_path``; ``size`` and ``mode`` options may follow the access mode,
-    separated by ``;``. All specified paths must be absolute.
+    container, as ``<type>:<options>:[<outside_path>:]<inside_path>``.
+    The ``type`` must be ``bind`` or ``tmpfs``, and ``options`` must start
+    with ``rw`` (read-write) or ``ro`` (read-only). Both paths must be
+    absolute.
+
+    For ``bind``, ``outside_path`` is required and must exist on the host
+    system, eg ``bind:ro:/srv/fixtures:/fixtures``.
+
+    For ``tmpfs``, omit ``outside_path``. You may add ``size`` and ``mode``
+    after the access mode as ``key=value`` pairs, separated by ``;``, eg
+    ``tmpfs:rw;size=64m;mode=1777:/tmp``. ``size`` is in bytes, or with a
+    ``k``, ``m``, or ``g`` suffix; ``mode`` is octal. If they're omitted,
+    Docker's defaults apply. A ``tmpfs`` mount is kept in memory and
+    discarded when the container is removed.
 
 ``healthcheck_cmd``, ``healthcheck_interval``, ``healthcheck_retries``, ``healthcheck_start_period``, ``healthcheck_timeout``
     These set or customize parameters of the container `health check
@@ -146,7 +154,7 @@ Example
     # testing use cases, as this could persist data between test runs
     volumes =
         bind:rw:/my/own/datadir:/var/lib/postgresql/data
-        tmpfs:rw;size=64m;mode=1777:/tmp/
+        tmpfs:rw;size=64m;mode=1777:/tmp
 
     [docker:appserv]
     # You can use any value that `docker run` would accept as the image
