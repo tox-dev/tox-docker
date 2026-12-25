@@ -28,10 +28,6 @@ containers they use, even when several environments use the same container.
 The details of the name suffix are not specified, and may change in a future
 version -- you should not rely on the details of the generated name.
 
-Even with unique container names, parallel runs may still fail, if you map a
-static exposed port number for a container (as the tox host will not let two
-processes bind the same port).
-
 Environment Variables
 ---------------------
 

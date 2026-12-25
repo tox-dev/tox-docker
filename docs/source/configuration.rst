@@ -73,22 +73,17 @@ The ``[docker:container-name]`` section may contain the following directives:
     (``_``).
 
 ``write_env_file``
-    Absolute path to a file inside the container, with no ``.`` or ``..``
-    parts, where tox-docker writes the same host and port variables that it
-    exports to the testenv, for example ``/path/to/tox-docker.env``. The
-    file is a list of ``export NAME=value`` lines, so a shell can load it
-    with ``. /path/to/tox-docker.env``. If unset, no file is written.
+    If given, an absolute path to a file inside the container, into which
+    tox-docker will write the environment variables. This uses the same
+    variable names as are made available to tests, and is written as a
+    POSIX shell script, ie ``export NAME=value`` lines.
 
-    The parent directory must already exist in the container. tox-docker
-    does not create it. If Docker cannot write the file, the run fails with
-    an error that names the container and the path.
+    The path must be written in normal form: no ``.`` or ``..`` parts, and
+    no repeated or trailing slashes. If unset, no file is written.
 
-    Docker assigns ephemeral host ports when the container starts, so those
-    values cannot be placed in the container ``environment`` beforehand.
-    A service that must advertise its public address at startup, such as
-    Kafka, can wait for this file, then start. ``write_env_file`` does not
-    change the container command: the image must wait for the file itself,
-    typically with a custom Dockerfile::
+    The file is put in place atomically, with ``mv``, which the image must
+    have on the ``PATH``. Services that need the host or port information at
+    startup time, such as Kafka, can use this file via a custom Dockerfile::
 
         # Dockerfile
         FROM confluentinc/cp-kafka:8.3.2
@@ -99,11 +94,11 @@ The ``[docker:container-name]`` section may contain the following directives:
         dockerfile = {toxinidir}/Dockerfile
         write_env_file = /tmp/tox-docker.env
 
-    The file uses the same variable names as the testenv. If ``expose`` is
-    set, those names are used instead of the defaults. The file is written
-    before health checks run. A health check that talks to the service
-    should tolerate the wait loop, for example with
-    ``healthcheck_start_period``.
+    Although tox-docker writes the file before testing health check status,
+    Docker itself runs health checks immediately upon startup. Services that
+    need the host or port information at startup should use a health check
+    command that accounts for the startup path, and an appropriate
+    ``healthcheck_start_period`` and ``healthcheck_retries``.
 
 ``links``
     A multi-line list of `container links
