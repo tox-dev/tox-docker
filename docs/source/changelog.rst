@@ -2,7 +2,7 @@
  Change Log
 ============
 
-* 6.0.0 (unreleased)
+* 6.0.0
     * Removed support for Python 3.10 and earlier
     * Moved CI from Azure Pipelines to GitHub Actions
     * Added support for digest-pinned images, eg ``postgres@sha256:...``
