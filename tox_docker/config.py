@@ -31,7 +31,7 @@ IMAGE_NAME = re.compile(
 )
 
 KEY_VALUE_SEPARATOR = "="
-ENV_VAR = re.compile("[A-Z0-9_]+")
+ENV_VAR = re.compile(r"[A-Z_][A-Z0-9_]*\Z")
 
 
 def runas_name(container_name: str) -> str:
