@@ -2,6 +2,9 @@
  Change Log
 ============
 
+* 6.0.1 (unreleased)
+    * Reject invalid environment variable names in ``expose`` and
+      ``host_var`` (thanks @romilp619)
 * 6.0.0
     * Removed support for Python 3.10 and earlier
     * Moved CI from Azure Pipelines to GitHub Actions
